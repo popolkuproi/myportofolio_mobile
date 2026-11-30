@@ -1,0 +1,38 @@
+diff --git a/main/api_views.py b/main/api_views.py
+index 7b90a22..732e7d6 100644
+--- a/main/api_views.py
++++ b/main/api_views.py
+@@ -3 +3 @@ from rest_framework import status
+-from rest_framework.authentication import SessionAuthentication
++from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+@@ -95 +95 @@ def project_star(request, project_id):
+-@authentication_classes([SessionAuthentication])
++@authentication_classes([TokenAuthentication, SessionAuthentication])
+@@ -115 +115 @@ def education_list(request):
+-@authentication_classes([SessionAuthentication])
++@authentication_classes([TokenAuthentication, SessionAuthentication])
+diff --git a/main/tests_api.py b/main/tests_api.py
+index 9e48bed..0d61ea5 100644
+--- a/main/tests_api.py
++++ b/main/tests_api.py
+@@ -414,0 +415,9 @@ class MobileTokenAPITest(APITestCase):
++        self.education_url = reverse("api:education-list")
++        self.education_payload = {
++            "institution": "Universitas Indonesia",
++            "degree": "Ilmu Komputer",
++            "description": "Pendidikan Ilmu Komputer",
++            "start_year": 2025,
++            "end_year": 2029,
++            "institution_url": "https://cs.ui.ac.id",
++        }
+@@ -440,0 +450,10 @@ class MobileTokenAPITest(APITestCase):
++        response = self.client.post(
++            self.education_url,
++            self.education_payload,
++            format="json",
++        )
++        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
++        self.assertTrue(
++            Education.objects.filter(pk=response.data["id"]).exists()
++        )
++

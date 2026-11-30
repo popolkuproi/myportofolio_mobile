@@ -127,3 +127,52 @@ Strategi penggunaan:
     - Mencocokkan saran dengan kode dan rubrik; hasil analyzer tidak menggantikan pemeriksaan interaksi aplikasi.
 
 ChatGPT turut menghasilkan perubahan kode dan draf dokumentasi, jadi bantuannya bukan hanya pemeriksaan ejaan atau pencarian informasi. Saya perlu memahami perubahan tersebut dan memastikan hasil akhirnya sesuai dengan materi kuliah. `flutter analyze` dan tes widget pada ukuran ponsel lulus, tetapi tes widget tidak sepenuhnya menggantikan pemeriksaan pada perangkat.
+
+## Tugas 9
+
+### Setup dan menjalankan aplikasi
+
+Pastikan Flutter SDK dan backend Django REST Framework sudah tersedia. Repositori website portofolio yang dibagikan: [popolkuproi/myportofolio](https://github.com/popolkuproi/myportofolio). Dari direktori proyek Flutter, jalankan:
+
+```sh
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run --dart-define=API_BASE_URL=https://naufal-alvaro-myportofolio.pws.cs.ui.ac.id
+```
+
+Untuk server lokal, gunakan `http://localhost:8000` di Chrome atau `http://10.0.2.2:8000` pada emulator Android. Backend menyediakan endpoint `/api/v1/projects/`, `/api/v1/education/`, dan autentikasi token. URL API deploy adalah `https://naufal-alvaro-myportofolio.pws.cs.ui.ac.id`; GET publik untuk Project dan Education telah merespons 200 saat diperiksa. Untuk rilis APK GitHub Actions, workflow memakai URL deploy tersebut secara bawaan dan dapat dioverride dengan repository variable `API_BASE_URL`.
+
+View Education backend pada repositori yang ditautkan perlu menerima `TokenAuthentication` selain `SessionAuthentication` agar POST mobile menggunakan token. Patch lokalnya tersedia di `backend-assignment9.patch`; dari root repositori backend, terapkan dengan `git apply <path-ke-patch>`. Perubahan backend tersebut dan update APK belum dikirim ke GitHub karena commit/push belum dilakukan.
+
+### Status CI
+
+[![CI](https://github.com/popolkuproi/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/popolkuproi/myportofolio_mobile/actions/workflows/main.yaml)
+
+Workflow menjalankan `very_good_workflows` untuk pemeriksaan Flutter dan job `build_apk` untuk membuat serta mengunggah artefak `app-release-apk`. Status badge menampilkan status run terbaru pada GitHub.
+
+### Jawaban reflektif
+
+1. `@JsonSerializable(fieldRename: FieldRename.snake)` memetakan properti Dart ke field JSON DRF, seperti `startYear` menjadi `start_year`. `@JsonKey(includeToJson: false)` mencegah `id` UUID yang ditetapkan server ikut terkirim saat membuat entri Education. Ini menghindari ID buatan klien mengganggu ID yang dikelola backend. Field respons hitungan bintang diberi default agar model tetap dapat membaca respons API yang belum menyertakan field tersebut.
+
+2. Jika Future daftar dibuat di dalam `build()`, setiap rebuild dapat memulai permintaan baru dan menyebabkan pemuatan berulang. Layar daftar Education menyimpan Future di `initState()`; pull-to-refresh membuat Future baru secara sengaja. `ApiException` mempertahankan status HTTP untuk ditangani UI, misalnya membedakan 401 dari kegagalan server. Mengembalikan `null` akan menghilangkan konteks kegagalan dan memaksa pemanggil menebak penyebabnya.
+
+3. `SessionAuthentication` mengandalkan sesi dan cookie browser, sehingga cocok untuk alur web Django yang memakai login dan perlindungan CSRF. Aplikasi Flutter menggunakan `TokenAuthentication` karena permintaan API dari klien mobile dapat mengirim token secara eksplisit melalui header `Authorization`, tanpa bergantung pada cookie sesi browser. `SessionAuthentication` tetap berguna untuk antarmuka web Django yang masih memakai sesi.
+
+4. Job `build` memakai `very_good_workflows` untuk pemeriksaan kualitas Flutter seperti format, analisis statis, tes, dan cakupan sesuai konfigurasi workflow. Langkah `setup` membuat kode JSON sebelum pemeriksaan tersebut. Job `build_apk` menyiapkan Flutter, menjalankan code generation, membangun APK release, lalu mengunggah APK sebagai artefak `app-release-apk`. Berkas `*.g.dart` diabaikan di Git agar kode turunan tidak perlu dipelihara atau mengalami diff yang bising; CI tetap membuatnya dari model sebelum analisis dan build.
+
+## AI Disclosure
+
+AI yang digunakan:
+    - ChatGPT
+
+Bentuk bantuan:
+    - Membaca checklist, rubrik, dan pertanyaan reflektif Assignment 9.
+    - Membandingkan persyaratan dengan kode Flutter dan workflow GitHub Actions yang sudah tersedia.
+    - Membantu menyusun jawaban reflektif dan dokumentasi setup berdasarkan implementasi proyek.
+
+Strategi penggunaan:
+    - Memberikan PDF tugas, README, dan file proyek yang relevan sebagai konteks.
+    - Meminta pemeriksaan terhadap implementasi yang sudah ada sebelum menentukan bagian yang perlu dilengkapi.
+    - Meninjau kembali jawaban dengan membandingkannya terhadap kode model, ApiClient, AuthState, layar proyek, dan workflow.
+
+Pada pengerjaan Assignment 9 ini, AI membantu meninjau checklist, memeriksa kontrak backend yang ditautkan, menerapkan integrasi Education, menyiapkan patch autentikasi backend, menambah tes, dan menyusun draf dokumentasi. Saya tetap perlu memahami perubahan dan memeriksa diff sebelum menerapkannya. GET publik di server deploy merespons dengan baik, tetapi POST bertoken belum diuji terhadap server deploy dan workflow GitHub belum dijalankan oleh perubahan lokal ini. AI dapat keliru membaca perbedaan versi lokal dan deploy, jadi keduanya perlu saya periksa sebelum pengumpulan.

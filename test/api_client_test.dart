@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
@@ -65,6 +66,57 @@ void main() {
       token: 'secret',
     );
     expect(created.id, 'project-id');
+  });
+
+  test('reads education publicly and creates it with a token', () async {
+    const educationJson = {
+      'id': 'education-id',
+      'institution': 'Universitas Indonesia',
+      'degree': 'S1',
+      'description': 'Program studi Informatika',
+      'start_year': 2022,
+      'end_year': null,
+      'institution_url': 'https://cs.ui.ac.id',
+      'star_count': 2,
+      'is_starred': false,
+    };
+    var requestNumber = 0;
+    final client = ApiClient(
+      baseUrl: 'https://api.example.com',
+      client: MockClient((request) async {
+        requestNumber++;
+        expect(request.url.path, '/api/v1/education/');
+        if (requestNumber == 1) {
+          expect(request.method, 'GET');
+          expect(request.headers['Authorization'], isNull);
+          return http.Response(jsonEncode([educationJson]), 200);
+        }
+        expect(request.method, 'POST');
+        expect(request.headers['Authorization'], 'Token secret');
+        final body = jsonDecode(request.body) as Map;
+        expect(body['start_year'], 2022);
+        expect(body.containsKey('id'), isFalse);
+        expect(body.containsKey('star_count'), isFalse);
+        expect(body.containsKey('is_starred'), isFalse);
+        return http.Response(jsonEncode(educationJson), 201);
+      }),
+    );
+
+    final existing = await client.getEducations();
+    expect(existing.single.institution, 'Universitas Indonesia');
+    expect(existing.single.endYear, isNull);
+    final created = await client.createEducation(
+      const Education(
+        id: 'client-id',
+        institution: 'Universitas Indonesia',
+        degree: 'S1',
+        description: 'Program studi Informatika',
+        startYear: 2022,
+        institutionUrl: 'https://cs.ui.ac.id',
+      ),
+      token: 'secret',
+    );
+    expect(created.id, 'education-id');
   });
 
   test('obtains and revokes an authentication token', () async {
